@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyTask - Student To-Do List</title>
+<style>
+:root {
+  --page:#f2f5fa; --surface:#fff; --text:#263238; --muted:#64748b;
+  --primary:#7c3aed; --primary-dark:#5b21b6; --border:#e2e8f0;
+  --soft:#f3e8ff; --danger-bg:#ffe5e5; --danger:#b42318;
+  --success:#16803c; --warning:#a15c00;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; font-family:Arial,sans-serif; background:var(--page);
+  color:var(--text); transition:background .2s,color .2s;
+}
+body.dark {
+  --page:#111827; --surface:#1f2937; --text:#f3f4f6; --muted:#cbd5e1;
+  --primary:#c4b5fd; --primary-dark:#ddd6fe; --border:#374151;
+  --soft:#35264f; --danger-bg:#4b2528; --danger:#fecaca; --success:#86efac;
+  --warning:#fcd34d;
+}
+header {
+  background:#6d28d9; color:white; text-align:center; padding:25px 16px;
+}
+header h1 { margin:0 0 7px; font-size:30px; }
+header p { margin:0; font-size:17px; }
+main {
+  width:min(850px,94%); margin:25px auto; background:var(--surface);
+  padding:25px; border-radius:18px; box-shadow:0 4px 18px rgba(0,0,0,.08);
+}
+h2 { color:var(--primary); margin-top:0; }
+p { line-height:1.5; }
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; margin-bottom:7px; font-weight:bold; }
+input, select {
+  width:100%; padding:12px; border:1px solid var(--border); border-radius:9px;
+  font-size:16px; background:var(--surface); color:var(--text);
+}
+.password-wrap { display:flex; gap:8px; align-items:stretch; }
+.password-wrap input { flex:1; min-width:0; }
+.password-toggle {
+  flex:0 0 auto; background:var(--soft); color:var(--primary);
+  border:1px solid var(--border); min-width:76px;
+}
+input:focus,select:focus { outline:2px solid var(--primary); }
+button {
+  border:0; border-radius:9px; padding:11px 14px; cursor:pointer;
+  font-size:14px; font-weight:600;
+}
+button:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }\nbutton:disabled { opacity:.5; cursor:not-allowed; }
+.primary-button { background:#6d28d9; color:white; }
+.primary-button:hover { background:#5b21b6; }
+.full-button { width:100%; }
+.logout-button,.secondary-button {
+  background:var(--surface); color:var(--primary); border:1px solid var(--primary);
+}
+.link-button {
+  background:none; color:var(--primary); padding:5px 0; text-decoration:underline;
+}
+.auth-links { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:25px; }
+.message { min-height:20px; font-size:14px; color:#b42318; margin-top:12px; }
+.message.success { color:var(--success); }
+.auth-screen[hidden],#appSection[hidden], [hidden] { display:none !important; }
+.top-row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+.top-row h2 { margin-bottom:5px; }
+.welcome { color:var(--muted); font-size:14px; margin:0; overflow-wrap:anywhere; }
+.header-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.task-form {
+  display:grid; grid-template-columns:minmax(0,1fr) 160px 135px auto;
+  gap:9px; margin-bottom:22px; align-items:end;
+}
+.task-form .form-group { margin:0; }
+.task-form button { min-height:44px; }
+.stats {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:18px 0;
+}
+.stat {
+  background:var(--soft); padding:14px; border-radius:12px; text-align:center;
+}
+.stat strong { display:block; font-size:23px; color:var(--primary); }
+.stat span { color:var(--muted); font-size:13px; }
+.progress-wrap { background:var(--border); border-radius:20px; height:12px; overflow:hidden; margin:10px 0 5px; }
+.progress-bar { height:100%; width:0; background:#8b5cf6; transition:width .2s; }
+.progress-label { color:var(--muted); font-size:13px; }
+.tools-row { display:grid; grid-template-columns:1fr 180px; gap:10px; margin:20px 0 12px; }
+.list-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+ul { list-style:none; padding:0; margin:0; }
+.task-item {
+  display:flex; align-items:flex-start; gap:10px; padding:14px 8px;
+  border-bottom:1px solid var(--border);
+}
+.task-item.due-soon { background:#fff7e6; border-left:4px solid #e99b22; padding-left:10px; }
+.task-item.overdue-task { background:#fff0f0; border-left:4px solid #dc2626; padding-left:10px; }
+body.dark .task-item.due-soon { background:#3b3020; }
+body.dark .task-item.overdue-task { background:#422629; }
+.reminder-banner { display:none; padding:12px 14px; margin:0 0 16px; border-radius:10px; background:var(--soft); color:var(--text); border:1px solid var(--border); }
+.reminder-banner.show { display:block; }
+.reminder-banner strong { display:block; margin-bottom:4px; color:var(--primary); }
+.reminder-line { margin:4px 0; font-size:14px; }
+.task-item .check { width:auto; margin-top:4px; accent-color:#7c3aed; }
+.task-content { flex:1; min-width:0; }
+.task-name { display:block; overflow-wrap:anywhere; font-weight:600; }
+.task-meta { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; font-size:12px; color:var(--muted); }
+.tag { padding:3px 8px; border-radius:20px; background:var(--soft); }
+.tag.high { color:#b42318; background:#fee2e2; }
+.tag.medium { color:#925400; background:#fef3c7; }
+.tag.low { color:#166534; background:#dcfce7; }
+.tag.overdue { color:#b42318; background:#fee2e2; }
+.completed .task-name { text-decoration:line-through; color:var(--muted); }
+.task-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.edit-button { background:var(--soft); color:var(--primary); }
+.delete-button { background:var(--danger-bg); color:var(--danger); }
+.empty { color:var(--muted); text-align:center; padding:25px; }
+.count { color:var(--muted); font-size:14px; margin-top:15px; }
+footer { text-align:center; color:var(--muted); padding:15px; font-size:14px; }
+@media(max-width:650px) {
+  main { padding:18px; }
+  .task-form { grid-template-columns:1fr 1fr; }
+  .task-form .task-name-field { grid-column:1/-1; }
+  .task-form button { grid-column:1/-1; }
+}
+@media(max-width:430px) {
+  .stats { gap:6px; }
+  .stat { padding:10px 5px; }
+  .stat strong { font-size:20px; }
+  .tools-row { grid-template-columns:1fr; }
+  .task-item { flex-wrap:wrap; }
+  .task-actions { width:100%; padding-left:28px; }
+}
+
+/* MYTASK MODERN MULTI-PAGE DESIGN */
+header {
+  background:linear-gradient(125deg,#4c1d95 0%,#7c3aed 52%,#a855f7 100%);
+  text-align:left; padding:24px max(18px, calc((100% - 1080px)/2));
+  position:relative; overflow:hidden;
+}
+header:after { content:""; position:absolute; width:230px;height:230px;border-radius:50%;
+  background:rgba(255,255,255,.09);right:8%;top:-145px; }
+header h1 {font-size:30px;letter-spacing:-.7px}
+header p {opacity:.88;font-size:14px}
+main {width:min(1080px,94%); margin:24px auto; padding:clamp(16px,3vw,30px); min-height:65vh}
+footer {text-align:center;color:var(--muted);padding:24px 12px}
+.app-nav {display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;padding:8px;
+  background:var(--soft);border:1px solid var(--border);border-radius:15px}
+.app-nav button {background:transparent;color:var(--muted);padding:11px 15px;border-radius:10px}
+.app-nav button.active,.app-nav button:hover {background:var(--primary);color:white}
+.page-view {animation:pageIn .25s ease}
+@keyframes pageIn {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.hero-panel {background:linear-gradient(130deg,#5b21b6,#8b5cf6 62%,#c084fc);color:white;
+  padding:clamp(22px,5vw,42px);border-radius:22px;position:relative;overflow:hidden;margin-bottom:20px}
+.hero-panel:after {content:"✦";position:absolute;right:7%;top:5%;font-size:100px;color:#ffffff20}
+.hero-panel h2 {color:white;font-size:clamp(27px,5vw,40px);margin:0 0 10px}
+.hero-panel p {max-width:580px;color:#f3e8ff}
+.hero-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hero-actions button {background:white;color:#6d28d9;padding:12px 18px}
+.hero-actions .ghost {background:#ffffff20;color:white;border:1px solid #ffffff80}
+.home-grid,.feature-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0}
+.home-card,.feature-card {background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;
+  box-shadow:0 5px 18px #1e1b4b0a}
+.home-card strong {font-size:26px;color:var(--primary);display:block}
+.home-card span,.muted-copy {color:var(--muted);font-size:13px}
+.feature-card h3 {margin:8px 0;color:var(--primary)}
+.feature-icon {font-size:25px}
+.page-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.page-heading h2 {margin:0}
+.tip-list {padding-left:20px;line-height:1.9}
+.tip-list li {padding-left:4px}
+.profile-chip {display:inline-flex;align-items:center;gap:8px;background:#ffffff20;border:1px solid #ffffff55;
+  border-radius:30px;padding:7px 12px;font-size:13px}
+.primary-button,.app-nav button,.hero-actions button,.secondary-button {transition:transform .18s,filter .18s,background .18s}
+button:hover {filter:brightness(1.04)}
+button:active {transform:scale(.98)}
+@media(max-width:680px) {
+  header {padding:20px 5%}
+  .home-grid,.feature-grid {grid-template-columns:1fr}
+  .app-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app-nav button {width:100%}
+  .hero-panel {border-radius:17px}
+}
+
+
+/* Bottom navigation inspired by the user's reference image */
+.app-nav {
+  position:fixed;
+  z-index:1000;
+  left:0;
+  right:0;
+  bottom:0;
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:5px;
+  margin:0;
+  padding:9px max(10px, env(safe-area-inset-left)) calc(9px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right));
+  background:rgba(255,255,255,.97);
+  border:0;
+  border-top:1px solid #eee6f8;
+  border-radius:20px 20px 0 0;
+  box-shadow:0 -5px 24px rgba(44,24,70,.10);
+  backdrop-filter:blur(14px);
+}
+body.dark .app-nav {
+  background:rgba(31,41,55,.97);
+  border-top-color:var(--border);
+}
+.app-nav button {
+  min-width:0;
+  min-height:76px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:7px 3px;
+  margin:0;
+  border:0;
+  border-radius:19px;
+  background:transparent;
+  color:#777181;
+  font-size:clamp(10px,2.7vw,13px);
+  font-weight:600;
+  line-height:1.15;
+  white-space:normal;
+}
+.app-nav button .nav-icon {
+  display:block;
+  font-family:Arial,sans-serif;
+  font-size:clamp(25px,6vw,32px);
+  line-height:1;
+  font-weight:400;
+}
+.app-nav button .nav-label {display:block;overflow-wrap:anywhere}
+.app-nav button.active,
+.app-nav button:hover {
+  background:#eee5fa;
+  color:#4b2875;
+  filter:none;
+}
+body.dark .app-nav button {color:#c7bdd4}
+body.dark .app-nav button.active,
+body.dark .app-nav button:hover {background:#49365f;color:#fff}
+main {padding-bottom:112px}
+@media(min-width:681px) {
+  .app-nav {left:50%;right:auto;transform:translateX(-50%);width:min(850px,94%);border:1px solid var(--border);border-bottom:0}
+}
+@media(max-width:420px) {
+  .app-nav {gap:2px;padding-left:5px;padding-right:5px}
+  .app-nav button {min-height:69px;border-radius:15px;font-size:10px}
+  .app-nav button .nav-icon {font-size:25px}
+}
+
+
+
+/* ===== MYTASK VISUAL POLISH (design only; existing HTML and JavaScript preserved) ===== */
+:root {
+  --page: #f8f6ff;
+  --surface: #ffffff;
+  --text: #302747;
+  --muted: #716783;
+  --primary: #7950c8;
+  --primary-dark: #6239ad;
+  --border: #e9e1f5;
+  --soft: #f1eaff;
+  --danger-bg: #fff0f0;
+  --danger: #b42335;
+  --success: #18794e;
+  --warning: #946200;
+}
+body {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(220, 204, 255, .42), transparent 28rem),
+    radial-gradient(circle at 92% 35%, rgba(255, 220, 239, .34), transparent 25rem),
+    var(--page);
+  color: var(--text);
+  line-height: 1.55;
+}
+header {
+  background: linear-gradient(115deg, #eee5ff 0%, #e4d6ff 52%, #f8e8ff 100%);
+  color: #38245f;
+  box-shadow: 0 5px 24px rgba(93, 58, 145, .08);
+  border-bottom: 1px solid #e8dcfa;
+}
+header p { color: #675184; opacity: 1; }
+header:after {
+  background: rgba(255,255,255,.36);
+  box-shadow: 0 0 0 28px rgba(255,255,255,.12), 0 0 0 58px rgba(255,255,255,.08);
+}
+main {
+  background: rgba(255,255,255,.94);
+  border: 1px solid rgba(225,214,242,.85);
+  border-radius: 24px;
+  box-shadow: 0 12px 36px rgba(64, 43, 96, .08);
+}
+h2, h3, h4 { color: #6541a0; }
+input, select {
+  color: #302747;
+  background: #fff;
+  border-color: #ded3ed;
+  border-radius: 12px;
+  min-height: 45px;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+input::placeholder { color: #978ca8; opacity: 1; }
+input:focus, select:focus {
+  outline: none;
+  border-color: #9b78dc;
+  box-shadow: 0 0 0 3px rgba(155,120,220,.16);
+}
+button {
+  border-radius: 12px;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, filter .18s ease;
+}
+button:hover { box-shadow: 0 5px 13px rgba(91,58,145,.12); }
+.primary-button {
+  background: linear-gradient(135deg, #8b63d4, #7650bf);
+  color: #fff;
+}
+.primary-button:hover { background: linear-gradient(135deg, #7952c4, #6842ae); }
+.secondary-button, .logout-button {
+  background: #f6f1ff;
+  color: #62419a;
+  border: 1px solid #dfd1f3;
+}
+.link-button { color: #704bb3; }
+.password-toggle {
+  background: #f1eaff;
+  color: #62419a;
+  border-color: #dfd1f3;
+  border-radius: 12px;
+}
+.message { color: #b42335; }
+.message.success { color: #18794e; }
+.stat, .home-card, .feature-card {
+  background: #fff;
+  border: 1px solid #ece4f6;
+  border-radius: 18px;
+  box-shadow: 0 5px 18px rgba(64,43,96,.055);
+}
+.stat { background: linear-gradient(145deg, #f7f2ff, #fff); }
+.stat strong, .home-card strong { color: #7650bd; }
+.progress-wrap { background: #eee8f6; }
+.progress-bar { background: linear-gradient(90deg, #a887e8, #7953c7); border-radius: 20px; }
+.app-nav {
+  background: rgba(255,255,255,.97);
+  border-color: #e9e1f5;
+  box-shadow: 0 -5px 25px rgba(64,43,96,.09);
+}
+.app-nav button { color: #756b84; }
+.app-nav button.active, .app-nav button:hover {
+  background: #eee5fc;
+  color: #56358d;
+}
+.hero-panel {
+  background: linear-gradient(125deg, #eee5ff 0%, #e6dcff 55%, #f8e9ff 100%);
+  color: #382653;
+  border: 1px solid #e2d5f6;
+  box-shadow: 0 10px 25px rgba(91,58,145,.08);
+}
+.hero-panel h2 { color: #50327f; }
+.hero-panel p { color: #66547e; }
+.hero-panel:after { color: rgba(117,80,177,.12); }
+.profile-chip {
+  background: rgba(255,255,255,.72);
+  color: #65439b;
+  border-color: rgba(255,255,255,.9);
+}
+.hero-actions .ghost {
+  background: #fff;
+  color: #65439b;
+  border: 1px solid #d8c7f0;
+}
+.home-card, .feature-card { color: var(--text); }
+.feature-card h3 { color: #68449f; }
+.task-item { border-bottom-color: #eee8f5; }
+.task-item.due-soon { background: #fff9e9; border-left-color: #e4a638; }
+.task-item.overdue-task { background: #fff1f1; border-left-color: #df6262; }
+.tag { color: #5f4a7d; background: #f1eaff; }
+.tag.high, .tag.overdue { color: #a52b35; background: #ffe6e7; }
+.tag.medium { color: #825500; background: #fff2ce; }
+.tag.low { color: #176943; background: #e2f6e9; }
+.edit-button { background: #f0e9ff; color: #64419d; }
+.delete-button { background: #fff0f0; color: #b42335; }
+.reminder-banner { background: #f5efff; border-color: #e3d7f5; }
+.reminder-banner strong { color: #68449f; }
+footer { color: #81758f; }
+
+/* Keep text clear and controls comfortable on smaller screens. */
+@media (max-width: 680px) {
+  main { border-radius: 18px; }
+  .app-nav button.active, .app-nav button:hover { background: #eee5fc; color: #56358d; }
+}
+
+/* Dark mode remains optional, with softer violet accents and readable text. */
+body.dark {
+  --page: #211b2b;
+  --surface: #30283d;
+  --text: #f7f2ff;
+  --muted: #d0c5df;
+  --primary: #c7a9ff;
+  --primary-dark: #dfccff;
+  --border: #51445f;
+  --soft: #453653;
+  --danger-bg: #512f3a;
+  --danger: #ffd1d8;
+  --success: #9ce5bb;
+  --warning: #ffdc8a;
+  background: var(--page);
+  color: var(--text);
+}
+body.dark header {
+  background: linear-gradient(115deg, #45345f, #5c4380 55%, #76559a);
+  color: #fff;
+  border-bottom-color: #59466f;
+}
+body.dark header p { color: #f0e7ff; }
+body.dark main { background: var(--surface); border-color: var(--border); }
+body.dark h2, body.dark h3, body.dark h4 { color: #d7c1ff; }
+body.dark input, body.dark select {
+  background: #382f47;
+  color: #fff;
+  border-color: #625372;
+}
+body.dark input::placeholder { color: #c0b4ce; }
+body.dark .primary-button { background: #8865c5; color: #fff; }
+body.dark .secondary-button, body.dark .logout-button {
+  background: #40354f; color: #eadfff; border-color: #796394;
+}
+body.dark .stat, body.dark .home-card, body.dark .feature-card {
+  background: #382f47; border-color: #554765; color: #f7f2ff;
+}
+body.dark .stat strong, body.dark .home-card strong { color: #d2baff; }
+body.dark .hero-panel {
+  background: linear-gradient(125deg, #4a3767, #5d4780 58%, #70538e);
+  border-color: #685184;
+  color: #fff;
+}
+body.dark .hero-panel h2, body.dark .hero-panel p { color: #fff; }
+body.dark .profile-chip { background: #ffffff20; color: #fff; border-color: #ffffff55; }
+body.dark .hero-actions .ghost { background: #ffffff20; color: #fff; border-color: #ffffff80; }
+body.dark .app-nav { background: rgba(48,40,61,.98); border-top-color: var(--border); }
+body.dark .app-nav button { color: #d0c5df; }
+body.dark .app-nav button.active, body.dark .app-nav button:hover {
+  background: #594675; color: #fff;
+}
+body.dark .task-item { border-bottom-color: var(--border); }
+body.dark .task-item.due-soon { background: #453b2d; }
+body.dark .task-item.overdue-task { background: #4b3038; }
+body.dark .tag { background: #514263; color: #f2eaff; }
+body.dark .tag.high, body.dark .tag.overdue { background: #603943; color: #ffd5dc; }
+body.dark .tag.medium { background: #5c4b30; color: #ffe5a5; }
+body.dark .tag.low { background: #294d3c; color: #baf0ce; }
+body.dark .reminder-banner { background: #453653; border-color: #625372; }
+body.dark .reminder-banner strong, body.dark .feature-card h3 { color: #d7c1ff; }
+body.dark footer { color: #c0b4ce; }
+
+
+/* Notification controls: compact symbols at the top of the dashboard */
+.header-actions {align-items:center; gap:8px}
+.header-actions #notificationButton,
+.header-actions #enableNotifications,
+.icon-only {
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  border-radius:15px;
+  font-size:20px;
+  line-height:1;
+}
+#notificationCount {
+  position:absolute;
+  transform:translate(13px,-13px);
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:99px;
+  background:#e85d91;
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+}
+#notificationButton {position:relative}
+#notificationPanel {
+  margin:12px 0 18px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:var(--surface);
+  box-shadow:0 8px 24px rgba(74,48,112,.08);
+}
+@media(max-width:520px) {
+  .top-row {align-items:flex-start; gap:12px}
+  .header-actions {justify-content:flex-end; flex-wrap:wrap; max-width:150px}
+  .header-actions #notificationButton,
+  .header-actions #enableNotifications,
+  .header-actions #themeButton,
+  .header-actions #logoutButton {min-width:40px; min-height:40px}
+}
+
+
+/* Clean Facebook-inspired top action bar */
+.top-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:14px;
+  margin-bottom:14px;
+  padding:12px 14px;
+  border:1px solid var(--border);
+  border-radius:18px;
+  background:var(--surface);
+  box-shadow:0 5px 18px rgba(85,62,120,.07);
+}
+.top-row h2 {margin:0 0 3px;font-size:clamp(18px,3vw,23px)}
+.top-row > div:first-child {min-width:0}
+.welcome {font-size:12px}
+.header-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:8px;
+  flex:0 0 auto;
+}
+.header-actions .icon-only,
+.header-actions #notificationButton {
+  position:relative;
+  width:42px;
+  min-width:42px;
+  height:42px;
+  min-height:42px;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid var(--border);
+  border-radius:50%;
+  background:var(--soft);
+  color:var(--text);
+  font-size:19px;
+  line-height:1;
+  box-shadow:none;
+  transition:background .18s ease, transform .18s ease;
+}
+.header-actions .icon-only:hover,
+.header-actions #notificationButton:hover {
+  background:var(--border);
+  transform:translateY(-1px);
+}
+#notificationCount {
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  transform:none;
+  min-width:17px;
+  height:17px;
+  padding:0 4px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:2px solid var(--surface);
+  border-radius:99px;
+  background:#e84d83;
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+}
+#notificationPanel {
+  margin:0 0 12px;
+  padding:14px 16px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface);
+  box-shadow:0 8px 24px rgba(74,48,112,.09);
+  text-align:left;
+}
+@media(max-width:520px) {
+  .top-row {padding:10px;gap:8px}
+  .top-row h2 {font-size:17px}
+  .welcome {max-width:150px;font-size:11px}
+  .header-actions {gap:5px}
+  .header-actions .icon-only,
+  .header-actions #notificationButton {
+    width:36px;min-width:36px;height:36px;min-height:36px;font-size:17px;
+  }
+}
+@media(max-width:360px) {
+  .top-row {align-items:center}
+  .top-row h2 {font-size:15px}
+  .welcome {max-width:105px}
+  .header-actions {gap:4px}
+  .header-actions .icon-only,
+  .header-actions #notificationButton {
+    width:32px;min-width:32px;height:32px;min-height:32px;
+  }
+}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>MyTask</h1>
+  <p>Student To-Do List</p>
+</header>
+
+<main>
+  <section id="loginSection" class="auth-screen">
+    <h2>Student Login</h2>
+    <p>Log in using your email address and password.</p>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="loginEmail">Email Address</label>
+        <input id="loginEmail" type="email" placeholder="Enter your email" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <div class="password-wrap"><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password="loginPassword" aria-label="Show password" aria-pressed="false">Show</button></div>
+      </div>
+      <button class="primary-button full-button" type="submit">Log In</button>
+      <p id="loginMessage" class="message" role="alert"></p>
+    </form>
+    <div class="auth-links">
+      <button class="link-button" id="showForgot" type="button">Forgot Password?</button>
+      <button class="link-button" id="showSignup" type="button">Create Account</button>
+    </div>
+  </section>
+
+  <section id="signupSection" class="auth-screen" hidden>
+    <h2>Create Account</h2>
+    <p>Register to start organizing your school tasks.</p>
+    <form id="signupForm">
+      <div class="form-group"><label for="signupName">Full Name</label><input id="signupName" type="text" placeholder="Enter your full name" autocomplete="name" required></div>
+      <div class="form-group"><label for="signupEmail">Email Address</label><input id="signupEmail" type="email" placeholder="Enter your email" autocomplete="email" required></div>
+      <div class="form-group"><label for="signupPassword">Create Password</label><div class="password-wrap"><input id="signupPassword" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required><button class="password-toggle" type="button" data-toggle-password="signupPassword" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+      <div class="form-group"><label for="confirmPassword">Confirm Password</label><div class="password-wrap"><input id="confirmPassword" type="password" placeholder="Enter password again" minlength="6" autocomplete="new-password" required><button class="password-toggle" type="button" data-toggle-password="confirmPassword" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+      <button class="primary-button full-button" type="submit">Create Account</button>
+      <p id="signupMessage" class="message" role="alert"></p>
+    </form>
+    <div class="auth-links"><button class="link-button" id="backToLogin1" type="button">Back to Login</button></div>
+  </section>
+
+  <section id="forgotSection" class="auth-screen" hidden>
+    <h2>Forgot Password?</h2>
+    <p>Enter your registered email address to reset your password.</p>
+    <form id="forgotForm">
+      <div class="form-group"><label for="resetEmail">Email Address</label><input id="resetEmail" type="email" placeholder="Enter your registered email" required></div>
+      <div id="newPasswordFields" hidden>
+        <div class="form-group"><label for="newPassword">New Password</label><div class="password-wrap"><input id="newPassword" type="password" placeholder="At least 6 characters" minlength="6"><button class="password-toggle" type="button" data-toggle-password="newPassword" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+        <div class="form-group"><label for="confirmNewPassword">Confirm New Password</label><div class="password-wrap"><input id="confirmNewPassword" type="password" placeholder="Enter new password again" minlength="6"><button class="password-toggle" type="button" data-toggle-password="confirmNewPassword" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+      </div>
+      <button class="primary-button full-button" id="resetButton" type="submit">Find Account</button>
+      <p id="forgotMessage" class="message" role="alert"></p>
+    </form>
+    <div class="auth-links"><button class="link-button" id="backToLogin2" type="button">Back to Login</button></div>
+  </section>
+
+  <section id="appSection" hidden>
+    <div class="top-row">
+      <div><h2>My Daily Tasks</h2><p class="welcome" id="welcomeMessage"></p></div>
+      <div class="header-actions">
+        <button class="secondary-button" id="notificationButton" type="button" aria-label="Notifications" title="Notifications">🔔 <span id="notificationCount">0</span></button>
+        <button class="secondary-button icon-only" id="enableNotifications" type="button" aria-label="Enable alerts" title="Enable alerts">🔔＋</button>
+        <button class="secondary-button icon-only" id="themeButton" type="button" aria-label="Dark mode" title="Dark mode">🌙</button>
+        <button class="logout-button icon-only" id="logoutButton" type="button" aria-label="Log out" title="Log out">↪</button>
+      </div>
+    </div>
+
+    <div id="notificationPanel" class="stat" hidden style="text-align:left;margin-bottom:16px">
+      <strong style="font-size:16px">Task Reminders</strong>
+      <ul id="notificationList"></ul>
+      <p class="progress-label">Set a due date and time. MyTask alerts you 15 minutes before the deadline while the page is open.</p>
+    </div>
+
+    <nav class="app-nav" aria-label="Main navigation">
+      <button type="button" class="active" data-page="homePage" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span>
+      </button>
+      <button type="button" data-page="tasksPage">
+        <span class="nav-icon" aria-hidden="true">⌕</span><span class="nav-label">My Tasks</span>
+      </button>
+      <button type="button" data-page="plannerPage">
+        <span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Planner</span>
+      </button>
+      <button type="button" data-page="tipsPage">
+        <span class="nav-icon" aria-hidden="true">♡</span><span class="nav-label">Study Tips</span>
+      </button>
+      <button type="button" data-page="aboutPage">
+        <span class="nav-icon" aria-hidden="true">✧</span><span class="nav-label">About</span>
+      </button>
+    </nav>
+
+
+    <section id="homePage" class="page-view">
+      <div class="hero-panel">
+        <span class="profile-chip">✨ Your personal student workspace</span>
+        <h2>Welcome to your dashboard.</h2>
+        <p>Plan your schoolwork, stay focused, and celebrate every task you complete. Small steps lead to big achievements.</p>
+        <div class="hero-actions">
+          <button type="button" id="homeAddTask">＋ Add a task</button>
+          <button type="button" class="ghost" id="homeViewTasks">View my tasks →</button>
+        </div>
+      </div>
+      <div class="page-heading"><h2>My Dashboard Overview</h2><span class="muted-copy" id="homeDate"></span></div>
+      <div class="home-grid">
+        <div class="home-card"><strong id="homeTotal">0</strong><span>Total tasks</span></div>
+        <div class="home-card"><strong id="homeDone">0</strong><span>Completed tasks</span></div>
+        <div class="home-card"><strong id="homePending">0</strong><span>Still to do</span></div>
+      </div>
+      <div class="home-card" style="margin:18px 0">
+        <div class="list-heading"><h3 style="margin:0">Task completion</h3><strong id="homePercent">0%</strong></div>
+        <div class="progress-wrap"><div class="progress-bar" id="homeProgressBar"></div></div>
+        <p class="progress-label" id="homeProgressText">You have not completed any tasks yet.</p>
+        <div class="hero-actions">
+          <button type="button" class="primary-button" id="dashboardAddTask">＋ Create a task</button>
+          <button type="button" class="secondary-button" id="dashboardStudy">📚 Open study planner</button>
+          <button type="button" class="secondary-button icon-only" id="dashboardNotifications" aria-label="View reminders" title="View reminders">🔔</button>
+        </div>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon">🎯</div><h3>Stay on track</h3><p class="muted-copy">Set due dates and priorities so important schoolwork gets done first.</p></article>
+        <article class="feature-card"><div class="feature-icon">📈</div><h3>See your progress</h3><p class="muted-copy">Watch your completion rate grow as you finish your daily tasks.</p></article>
+        <article class="feature-card"><div class="feature-icon">🔔</div><h3>Never miss a deadline</h3><p class="muted-copy">Use reminders to keep upcoming and overdue tasks visible.</p></article>
+      </div>
+    </section>
+
+    <section id="tasksPage" class="page-view" hidden>
+    <div id="reminderBanner" class="reminder-banner" role="status" aria-live="polite"></div>
+    <div class="stats" aria-label="Task summary">
+      <div class="stat"><strong id="totalTasks">0</strong><span>Total Tasks</span></div>
+      <div class="stat"><strong id="completedTasks">0</strong><span>Completed</span></div>
+      <div class="stat"><strong id="pendingTasks">0</strong><span>Pending</span></div>
+    </div>
+    <h3>Overall Progress</h3>
+    <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+    <p class="progress-label" id="progressLabel">0% completed</p>
+
+    <h3>Add a School Task</h3>
+    <form class="task-form" id="taskForm">
+      <div class="form-group task-name-field">
+        <label for="taskInput">Task Name</label>
+        <input id="taskInput" type="text" placeholder="Example: Finish my assignment" aria-label="New task" required>
+      </div>
+      <div class="form-group">
+        <label for="taskDueDate">Due Date</label>
+        <input id="taskDueDate" type="date">
+      </div>
+      <div class="form-group">
+        <label for="taskDueTime">Due Time</label>
+        <input id="taskDueTime" type="time" value="09:00">
+      </div>
+      <div class="form-group">
+        <label for="taskPriority">Priority</label>
+        <select id="taskPriority"><option value="Medium">Medium</option><option value="High">High</option><option value="Low">Low</option></select>
+      </div>
+      <button class="primary-button" type="submit">+ Add Task</button>
+    </form>
+
+    <div class="list-heading"><h3>My Task List</h3><button class="secondary-button" id="clearCompleted" type="button">Clear Completed</button></div>
+    <div class="tools-row">
+      <input id="searchInput" type="search" placeholder="Search tasks..." aria-label="Search tasks">
+      <select id="filterSelect" aria-label="Filter tasks">
+        <option value="all">All Tasks</option><option value="pending">Pending</option>
+        <option value="completed">Completed</option><option value="overdue">Overdue</option>
+      </select>
+    </div>
+    <ul id="taskList"></ul>
+    <p class="count" id="taskCount">0 tasks</p>
+    </section>
+
+    <section id="plannerPage" class="page-view" hidden>
+      <div class="page-heading"><h2>📚 Study Planner</h2><span class="muted-copy">A simple routine for productive study sessions</span></div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon">🎯</div><h3>One Goal</h3><p class="muted-copy">Choose one important thing to finish today.</p><button class="primary-button" type="button" id="openOneGoal">Set One Goal</button></article>
+        <article class="feature-card"><div class="feature-icon">⏱️</div><h3>Study in sessions</h3><p class="muted-copy">Try 25 minutes of focused study followed by a 5-minute break.</p><button class="secondary-button" type="button" id="goFocusTimer">Open Focus Timer</button></article>
+        <article class="feature-card"><div class="feature-icon">✅</div><h3>Review</h3><p class="muted-copy">Check completed work and see what still needs attention.</p><button class="primary-button" type="button" id="openReview">Review My Work</button></article>
+      </div>
+      <div class="home-card" id="oneGoalPanel" hidden style="margin-bottom:16px">
+        <div class="page-heading"><h3 style="margin:0">🎯 My One Goal</h3><button class="link-button" type="button" id="closeOneGoal">Close</button></div>
+        <p class="muted-copy">Choose one goal to focus on. Your goal is saved for your account.</p>
+        <form id="oneGoalForm">
+          <div class="form-group"><label for="oneGoalInput">Today's goal</label><input id="oneGoalInput" type="text" maxlength="160" placeholder="Example: Finish my Science assignment" required></div>
+          <button class="primary-button" type="submit">Save Goal</button>
+          <button class="secondary-button" type="button" id="completeOneGoal">Mark as Completed</button>
+        </form>
+        <p id="oneGoalStatus" class="progress-label" aria-live="polite"></p>
+      </div>
+      <div class="home-card" id="reviewPanel" hidden style="margin-bottom:16px">
+        <div class="page-heading"><h3 style="margin:0">✅ Review My Work</h3><button class="link-button" type="button" id="closeReview">Close</button></div>
+        <div class="home-grid">
+          <div class="home-card"><strong id="reviewDone">0</strong><span>Completed</span></div>
+          <div class="home-card"><strong id="reviewPending">0</strong><span>Pending</span></div>
+          <div class="home-card"><strong id="reviewOverdue">0</strong><span>Overdue</span></div>
+        </div>
+        <h4>Tasks to review</h4><ul id="reviewTaskList"></ul>
+        <p class="muted-copy">Tip: Open My Tasks to edit or mark a task as completed.</p>
+        <button class="primary-button" type="button" id="reviewGoTasks">Go to My Tasks</button>
+      </div>
+      <div class="home-card">
+        <h3>Quick focus timer</h3>
+        <p class="muted-copy">Use this simple 25-minute focus session while you study.</p>
+        <strong id="focusTime" style="font-size:38px">25:00</strong>
+        <div class="hero-actions">
+          <button class="primary-button" type="button" id="startFocus">Start</button>
+          <button class="secondary-button" type="button" id="pauseFocus">Pause</button>
+          <button class="secondary-button" type="button" id="resetFocus">Reset</button>
+        </div>
+        <p class="muted-copy" id="focusStatus" aria-live="polite">Ready when you are.</p>
+      </div>
+    </section>
+
+    <section id="tipsPage" class="page-view" hidden>
+      <div class="page-heading"><h2>💡 Study Tips</h2></div>
+      <div class="home-card">
+        <h3>Build better study habits</h3>
+        <ul class="tip-list">
+          <li>Break big assignments into smaller, manageable tasks.</li>
+          <li>Write down due dates as soon as your teacher announces them.</li>
+          <li>Start with high-priority tasks before easier activities.</li>
+          <li>Keep your study space clean and remove distractions.</li>
+          <li>Take short breaks, drink water, and get enough sleep.</li>
+          <li>Review your task list at the beginning and end of each day.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="aboutPage" class="page-view" hidden>
+      <div class="hero-panel">
+        <span class="profile-chip">💜 Student productivity tool</span>
+        <h2>About MyTask</h2>
+        <p>MyTask helps students organize assignments, track deadlines, and build consistent study habits in one simple workspace.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card"><div class="feature-icon">📝</div><h3>Organize</h3><p class="muted-copy">Create, edit, search, filter, and remove school tasks.</p></article>
+        <article class="feature-card"><div class="feature-icon">🌟</div><h3>Motivate</h3><p class="muted-copy">Track completed work and celebrate your progress.</p></article>
+        <article class="feature-card"><div class="feature-icon">🔐</div><h3>Your account</h3><p class="muted-copy">Your tasks are saved separately in this browser for your signed-in account.</p></article>
+      </div>
+      <p class="muted-copy">Tip: Use the Log Out button when you finish on a shared device.</p>
+    </section>
+  </section>
+</main>
+
+<footer>Stay organized and finish your tasks on time!</footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const loginSection = $('loginSection');
+const signupSection = $('signupSection');
+const forgotSection = $('forgotSection');
+const appSection = $('appSection');
+const loginForm = $('loginForm');
+const signupForm = $('signupForm');
+const forgotForm = $('forgotForm');
+
+
+// MULTI-PAGE NAVIGATION
+const appPages = ['homePage','tasksPage','plannerPage','tipsPage','aboutPage'];
+function openAppPage(pageId) {
+  if (!appPages.includes(pageId)) return;
+  appPages.forEach(id => { const el = $(id); if (el) el.hidden = id !== pageId; });
+  document.querySelectorAll('.app-nav [data-page]').forEach(btn => {
+    const active = btn.dataset.page === pageId;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-current', active ? 'page' : 'false');
+  });
+  if (pageId === 'homePage') updateHomeSummary();
+  if (pageId === 'tasksPage') $('taskInput').focus({preventScroll:true});
+  try { window.scrollTo({top:0,behavior:'smooth'}); } catch (error) { window.scrollTo(0,0); }
+}
+document.querySelectorAll('.app-nav [data-page]').forEach(btn => {
+  btn.addEventListener('click', () => openAppPage(btn.dataset.page));
+});
+
+// ONE GOAL and REVIEW actions in the Study Planner
+function goalStorageKey() { return 'myTaskOneGoal_' + currentUser; }
+function loadOneGoal() {
+  let goal = null;
+  try { goal = JSON.parse(localStorage.getItem(goalStorageKey()) || 'null'); } catch (error) {}
+  if (!goal || typeof goal !== 'object') goal = { text:'', completed:false };
+  $('oneGoalInput').value = goal.text || '';
+  $('oneGoalStatus').textContent = goal.text
+    ? (goal.completed ? '🎉 Goal completed!' : 'Your goal is saved. Keep going!')
+    : 'You have not set a goal yet.';
+  $('completeOneGoal').disabled = !goal.text || goal.completed;
+}
+function saveOneGoal(goal) {
+  localStorage.setItem(goalStorageKey(), JSON.stringify(goal));
+  loadOneGoal();
+}
+$('openOneGoal').addEventListener('click', () => {
+  $('oneGoalPanel').hidden = false;
+  $('reviewPanel').hidden = true;
+  loadOneGoal();
+  $('oneGoalInput').focus();
+});
+$('closeOneGoal').addEventListener('click', () => { $('oneGoalPanel').hidden = true; });
+$('oneGoalForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const text = $('oneGoalInput').value.trim();
+  if (!text) { alert('Please enter your goal first.'); return; }
+  saveOneGoal({text, completed:false});
+});
+$('completeOneGoal').addEventListener('click', () => {
+  const text = $('oneGoalInput').value.trim();
+  if (!text) return;
+  saveOneGoal({text, completed:true});
+});
+$('openReview').addEventListener('click', () => {
+  $('reviewPanel').hidden = false;
+  $('oneGoalPanel').hidden = true;
+  renderReview();
+});
+$('closeReview').addEventListener('click', () => { $('reviewPanel').hidden = true; });
+$('reviewGoTasks').addEventListener('click', () => openAppPage('tasksPage'));
+$('goFocusTimer').addEventListener('click', () => {
+  $('focusTime').scrollIntoView({behavior:'smooth',block:'center'});
+  $('focusStatus').textContent = 'Ready when you are. Press Start to begin.';
+});
+function renderReview() {
+  const done = tasks.filter(task => task.completed);
+  const pending = tasks.filter(task => !task.completed);
+  const overdue = pending.filter(task => isOverdue(task));
+  $('reviewDone').textContent = done.length;
+  $('reviewPending').textContent = pending.length;
+  $('reviewOverdue').textContent = overdue.length;
+  const list = $('reviewTaskList');
+  list.innerHTML = '';
+  const items = [
+    ...done.map(task => ({task, label:'Completed', cls:'success'})),
+    ...pending.map(task => ({task, label:isOverdue(task) ? 'Overdue' : 'Pending', cls:isOverdue(task) ? 'overdue' : ''}))
+  ];
+  if (!items.length) {
+    const li = document.createElement('li'); li.className = 'empty';
+    li.textContent = 'No tasks to review yet. Add a task in My Tasks.';
+    list.appendChild(li);
+    return;
+  }
+  items.forEach(({task,label}) => {
+    const li = document.createElement('li'); li.className = 'task-item';
+    const content = document.createElement('div'); content.className = 'task-content';
+    const name = document.createElement('strong'); name.textContent = task.name;
+    const meta = document.createElement('div'); meta.className = 'task-meta';
+    const status = document.createElement('span'); status.className = 'tag'; status.textContent = label;
+    meta.appendChild(status); content.append(name,meta); li.appendChild(content); list.appendChild(li);
+  });
+}
+$('homeAddTask').addEventListener('click', () => {
+  openAppPage('tasksPage');
+  setTimeout(() => $('taskInput').focus(), 100);
+});
+$('homeViewTasks').addEventListener('click', () => openAppPage('tasksPage'));
+$('dashboardAddTask').addEventListener('click', () => {
+  openAppPage('tasksPage');
+  $('taskInput').focus();
+});
+$('dashboardStudy').addEventListener('click', () => openAppPage('plannerPage'));
+$('dashboardNotifications').addEventListener('click', () => {
+  openAppPage('tasksPage');
+  $('notificationPanel').hidden = false;
+  checkTaskReminders();
+  renderNotificationList();
+});
+function updateHomeSummary() {
+  const total = tasks.length;
+  const done = tasks.filter(t => t.completed).length;
+  $('homeTotal').textContent = total;
+  $('homeDone').textContent = done;
+  $('homePending').textContent = total - done;
+  const percent = total ? Math.round(done / total * 100) : 0;
+  $('homePercent').textContent = percent + '%';
+  $('homeProgressBar').style.width = percent + '%';
+  $('homeProgressText').textContent = total
+    ? done + ' of ' + total + ' tasks completed.'
+    : 'You have not added any tasks yet.';
+  $('homeDate').textContent = new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+}
+
+// SIMPLE STUDY FOCUS TIMER
+let focusSeconds = 25 * 60;
+let focusInterval = null;
+function renderFocusTimer() {
+  const mins = String(Math.floor(focusSeconds / 60)).padStart(2,'0');
+  const secs = String(focusSeconds % 60).padStart(2,'0');
+  $('focusTime').textContent = mins + ':' + secs;
+}
+$('startFocus').addEventListener('click', () => {
+  if (focusInterval) return;
+  $('focusStatus').textContent = 'Focus session in progress. You can do it!';
+  focusInterval = setInterval(() => {
+    if (focusSeconds > 0) { focusSeconds--; renderFocusTimer(); }
+    else {
+      clearInterval(focusInterval); focusInterval = null;
+      $('focusStatus').textContent = 'Session complete! Time for a short break. 🎉';
+      alert('Great work! Your 25-minute focus session is complete.');
+    }
+  },1000);
+});
+$('pauseFocus').addEventListener('click', () => {
+  if (focusInterval) clearInterval(focusInterval);
+  focusInterval = null;
+  $('focusStatus').textContent = 'Timer paused.';
+});
+$('resetFocus').addEventListener('click', () => {
+  if (focusInterval) clearInterval(focusInterval);
+  focusInterval = null; focusSeconds = 25 * 60; renderFocusTimer();
+  $('focusStatus').textContent = 'Timer reset. Ready when you are.';
+});
+
+// SHOW / HIDE PASSWORD BUTTONS
+ document.querySelectorAll('[data-toggle-password]').forEach(button => {
+  button.addEventListener('click', () => {
+    const field = $(button.dataset.togglePassword);
+    const showing = field.type === 'password';
+    field.type = showing ? 'text' : 'password';
+    button.textContent = showing ? 'Hide' : 'Show';
+    button.setAttribute('aria-label', showing ? 'Hide password' : 'Show password');
+    button.setAttribute('aria-pressed', String(showing));
+  });
+});
+
+let currentUser = sessionStorage.getItem('myTaskUser') || '';
+let tasks = [];
+let resetEmail = '';
+let reminderItems = [];
+
+function users() {
+  try { return JSON.parse(localStorage.getItem('myTaskUsers') || '{}'); }
+  catch (error) { return {}; }
+}
+function saveUsers(data) {
+  localStorage.setItem('myTaskUsers', JSON.stringify(data));
+}
+function showScreen(name) {
+  loginSection.hidden = name !== 'login';
+  signupSection.hidden = name !== 'signup';
+  forgotSection.hidden = name !== 'forgot';
+  appSection.hidden = name !== 'app';
+}
+function clearMessages() {
+  ['loginMessage','signupMessage','forgotMessage'].forEach(id => {
+    $(id).textContent = '';
+    $(id).classList.remove('success');
+  });
+}
+function showLogin() {
+  showScreen('login');
+  $('loginPassword').value = '';
+}
+function taskStorageKey() { return 'myTasks_' + currentUser; }
+function saveTasks() {
+  if (currentUser) localStorage.setItem(taskStorageKey(), JSON.stringify(tasks));
+}
+function dueDateTime(task) {
+  if (!task.dueDate) return null;
+  const time = /^\d{2}:\d{2}$/.test(task.dueTime || '') ? task.dueTime : '09:00';
+  const due = new Date(task.dueDate + 'T' + time + ':00');
+  return Number.isNaN(due.getTime()) ? null : due;
+}
+function isOverdue(task) {
+  const due = dueDateTime(task);
+  return Boolean(due && !task.completed && Date.now() > due.getTime());
+}
+function localDateString() {
+  const now = new Date();
+  const offset = now.getTimezoneOffset();
+  return new Date(now.getTime() - offset * 60000).toISOString().slice(0,10);
+}
+function showApp() {
+  const account = users()[currentUser];
+  if (!account) {
+    currentUser = '';
+    sessionStorage.removeItem('myTaskUser');
+    showLogin();
+    return;
+  }
+  showScreen('app');
+  openAppPage('homePage');
+  $('welcomeMessage').textContent = 'Welcome, ' + account.name + ' (' + currentUser + ')';
+  try {
+    tasks = JSON.parse(localStorage.getItem(taskStorageKey()) || '[]');
+    if (!Array.isArray(tasks)) tasks = [];
+  } catch (error) { tasks = []; }
+  // Keep older saved tasks compatible with the new features.
+  tasks = tasks.map(task => ({
+    name: String(task.name || 'Untitled task'),
+    completed: Boolean(task.completed),
+    dueDate: task.dueDate || '',
+    dueTime: task.dueTime || '09:00',
+    priority: ['High','Medium','Low'].includes(task.priority) ? task.priority : 'Medium'
+  }));
+  saveTasks();
+  displayTasks();
+  checkTaskReminders();
+}
+if (currentUser && users()[currentUser]) showApp();
+else { sessionStorage.removeItem('myTaskUser'); currentUser = ''; showLogin(); }
+
+$('showSignup').addEventListener('click', () => {
+  signupForm.reset(); clearMessages(); showScreen('signup');
+});
+$('showForgot').addEventListener('click', () => {
+  forgotForm.reset(); resetEmail = '';
+  $('newPasswordFields').hidden = true;
+  $('newPassword').required = false;
+  $('confirmNewPassword').required = false;
+  $('resetButton').textContent = 'Find Account';
+  clearMessages(); showScreen('forgot');
+});
+$('backToLogin1').addEventListener('click', () => { clearMessages(); showLogin(); });
+$('backToLogin2').addEventListener('click', () => { clearMessages(); showLogin(); });
+
+loginForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const email = $('loginEmail').value.trim().toLowerCase();
+  const password = $('loginPassword').value;
+  const account = users()[email];
+  if (account && account.password === password) {
+    currentUser = email;
+    sessionStorage.setItem('myTaskUser', email);
+    loginForm.reset(); clearMessages(); showApp();
+  } else {
+    $('loginMessage').classList.remove('success');
+    $('loginMessage').textContent = 'Incorrect email or password. Please try again.';
+  }
+});
+
+signupForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('signupName').value.trim();
+  const email = $('signupEmail').value.trim().toLowerCase();
+  const password = $('signupPassword').value;
+  const confirm = $('confirmPassword').value;
+  const data = users();
+  if (data[email]) { $('signupMessage').textContent = 'An account with this email already exists.'; return; }
+  if (password.length < 6) { $('signupMessage').textContent = 'Password must be at least 6 characters.'; return; }
+  if (password !== confirm) { $('signupMessage').textContent = 'Passwords do not match.'; return; }
+  data[email] = { name, password };
+  saveUsers(data);
+  signupForm.reset();
+  $('loginEmail').value = email;
+  clearMessages();
+  $('loginMessage').textContent = 'Account created successfully! Please log in.';
+  $('loginMessage').classList.add('success');
+  showLogin();
+});
+
+forgotForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const email = $('resetEmail').value.trim().toLowerCase();
+  const data = users();
+  if (!$('newPasswordFields').hidden) {
+    if (email !== resetEmail) { $('forgotMessage').textContent = 'Please use the email address you searched for.'; return; }
+    const password = $('newPassword').value;
+    const confirm = $('confirmNewPassword').value;
+    if (password.length < 6) { $('forgotMessage').textContent = 'Password must be at least 6 characters.'; return; }
+    if (password !== confirm) { $('forgotMessage').textContent = 'Passwords do not match.'; return; }
+    data[resetEmail].password = password;
+    saveUsers(data);
+    forgotForm.reset(); resetEmail = '';
+    $('newPasswordFields').hidden = true;
+    $('newPassword').required = false;
+    $('confirmNewPassword').required = false;
+    $('resetButton').textContent = 'Find Account';
+    $('forgotMessage').textContent = 'Password changed successfully! You can now log in.';
+    $('forgotMessage').classList.add('success');
+    return;
+  }
+  if (!data[email]) {
+    $('forgotMessage').classList.remove('success');
+    $('forgotMessage').textContent = 'No account found with that email address.';
+    return;
+  }
+  resetEmail = email;
+  $('newPasswordFields').hidden = false;
+  $('newPassword').required = true;
+  $('confirmNewPassword').required = true;
+  $('resetButton').textContent = 'Save New Password';
+  $('forgotMessage').textContent = 'Account found. Enter your new password below.';
+  $('forgotMessage').classList.add('success');
+});
+
+$('logoutButton').addEventListener('click', () => {
+  saveTasks();
+  sessionStorage.removeItem('myTaskUser');
+  currentUser = ''; tasks = [];
+  $('taskList').innerHTML = '';
+  loginForm.reset(); clearMessages(); showLogin();
+});
+
+$('notificationButton').addEventListener('click', () => {
+  openAppPage('tasksPage');
+  const panel = $('notificationPanel');
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) { checkTaskReminders(); renderNotificationList(); }
+});
+$('enableNotifications').addEventListener('click', async () => {
+  if (!('Notification' in window) || typeof Notification.requestPermission !== 'function') {
+    alert('This browser does not support browser notifications. You can still see reminders inside MyTask.');
+    return;
+  }
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === 'granted') {
+      alert('Notifications enabled! Keep MyTask open for timed reminders.');
+      checkTaskReminders(true);
+    } else {
+      alert('Notifications are not enabled. You can still view reminders using the Notifications button.');
+    }
+  } catch (error) {
+    alert('Browser notifications could not be enabled here. In-page reminders will still work while MyTask is open.');
+  }
+});
+$('themeButton').addEventListener('click', () => {
+  const dark = document.body.classList.toggle('dark');
+  localStorage.setItem('myTaskTheme', dark ? 'dark' : 'light');
+  updateThemeButton();
+});
+function updateThemeButton() {
+  $('themeButton').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+  $('themeButton').title = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode';
+  $('themeButton').setAttribute('aria-label', document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode');
+}
+if (localStorage.getItem('myTaskTheme') === 'dark') document.body.classList.add('dark');
+updateThemeButton();
+setInterval(() => {
+  if (currentUser && !document.hidden) checkTaskReminders();
+}, 60000);
+window.addEventListener('focus', () => checkTaskReminders());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkTaskReminders(); });
+
+$('taskForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('taskInput').value.trim();
+  if (!name || !currentUser) return;
+  tasks.push({
+    name,
+    completed:false,
+    dueDate:$('taskDueDate').value,
+    dueTime:$('taskDueTime').value || '09:00',
+    priority:$('taskPriority').value
+  });
+  saveTasks();
+  $('taskForm').reset();
+  $('taskDueTime').value = '09:00';
+  $('taskPriority').value = 'Medium';
+  displayTasks();
+  $('taskInput').focus();
+});
+
+$('searchInput').addEventListener('input', displayTasks);
+$('filterSelect').addEventListener('change', displayTasks);
+$('clearCompleted').addEventListener('click', () => {
+  const completedCount = tasks.filter(task => task.completed).length;
+  if (!completedCount) { alert('There are no completed tasks to clear.'); return; }
+  if (confirm('Delete all completed tasks?')) {
+    tasks = tasks.filter(task => !task.completed);
+    saveTasks(); displayTasks();
+  }
+});
+
+function reminderStatus(task) {
+  const due = dueDateTime(task);
+  if (!due || task.completed) return '';
+  const now = Date.now();
+  if (now > due.getTime()) return 'overdue';
+  if (now >= due.getTime() - 15 * 60 * 1000) return 'due';
+  return '';
+}
+function getTaskReminders() {
+  return tasks.map((task, index) => ({task, index, status:reminderStatus(task)}))
+    .filter(item => item.status);
+}
+function renderNotificationList() {
+  const list = $('notificationList');
+  list.innerHTML = '';
+  if (!reminderItems.length) {
+    const li = document.createElement('li');
+    li.textContent = 'No due-date reminders right now.';
+    list.appendChild(li);
+    return;
+  }
+  reminderItems.forEach(item => {
+    const li = document.createElement('li');
+    li.textContent = (item.status === 'overdue' ? '⚠️ OVERDUE: ' : '⏰ DUE SOON: ') +
+      item.task.name + ' — Due: ' + formatDate(item.task.dueDate) + ' at ' + (item.task.dueTime || '09:00');
+    list.appendChild(li);
+  });
+}
+function checkTaskReminders(forceNotify = false) {
+  if (!currentUser) return;
+  reminderItems = getTaskReminders();
+  $('notificationCount').textContent = reminderItems.length;
+  $('notificationCount').setAttribute('aria-label', reminderItems.length + ' reminders');
+  renderNotificationList();
+
+  // Always show reminders inside the website; this does not depend on browser notification support.
+  const banner = $('reminderBanner');
+  if (reminderItems.length) {
+    banner.classList.add('show');
+    const overdueCount = reminderItems.filter(item => item.status === 'overdue').length;
+    const soonCount = reminderItems.length - overdueCount;
+    const heading = document.createElement('strong');
+    heading.textContent = '🔔 You have ' + reminderItems.length + ' task reminder(s)';
+    const summary = document.createElement('div');
+    summary.className = 'reminder-line';
+    summary.textContent = overdueCount + ' overdue • ' + soonCount + ' due soon';
+    banner.replaceChildren(heading, summary);
+    reminderItems.slice(0, 3).forEach(item => {
+      const line = document.createElement('div');
+      line.className = 'reminder-line';
+      line.textContent = (item.status === 'overdue' ? '⚠️ Overdue: ' : '⏰ Due soon: ') +
+        item.task.name + ' — ' + formatDate(item.task.dueDate) + ' at ' + (item.task.dueTime || '09:00');
+      banner.appendChild(line);
+    });
+    if (reminderItems.length > 3) {
+      const more = document.createElement('div');
+      more.className = 'reminder-line';
+      more.textContent = 'And ' + (reminderItems.length - 3) + ' more. Tap Notifications to view all.';
+      banner.appendChild(more);
+    }
+  } else {
+    banner.classList.remove('show');
+    banner.textContent = '';
+  }
+
+  // Optional browser notification. The in-page reminder above works even when this is unsupported.
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const today = localDateString();
+  let sent = {};
+  try { sent = JSON.parse(localStorage.getItem('myTaskReminderSent_' + currentUser) || '{}'); }
+  catch (error) { sent = {}; }
+  reminderItems.forEach(item => {
+    const key = item.task.name + '|' + item.task.dueDate + '|' + (item.task.dueTime || '09:00');
+    if (sent[key] && !forceNotify) return;
+    new Notification(item.status === 'overdue' ? 'Task is overdue!' : 'Task due soon!', {
+      body: item.task.name + ' — Due: ' + formatDate(item.task.dueDate) + ' at ' + (item.task.dueTime || '09:00'),
+      tag: 'mytask-' + key
+    });
+    sent[key] = true;
+  });
+  localStorage.setItem('myTaskReminderSent_' + currentUser, JSON.stringify(sent));
+}
+function formatDate(dateString) {
+  if (!dateString) return 'No due date';
+  const date = new Date(dateString + 'T00:00:00');
+  return date.toLocaleDateString(undefined, {year:'numeric',month:'short',day:'numeric'});
+}
+function displayTasks() {
+  const list = $('taskList');
+  list.innerHTML = '';
+  const query = $('searchInput').value.trim().toLowerCase();
+  const filter = $('filterSelect').value;
+  const visibleTasks = tasks.map((task,index) => ({task,index})).filter(({task}) => {
+    const matchesSearch = task.name.toLowerCase().includes(query);
+    const matchesFilter =
+      filter === 'all' ||
+      (filter === 'pending' && !task.completed) ||
+      (filter === 'completed' && task.completed) ||
+      (filter === 'overdue' && isOverdue(task));
+    return matchesSearch && matchesFilter;
+  });
+
+  if (!visibleTasks.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = tasks.length ? 'No tasks match your search or filter.' : 'No tasks yet. Add your first school task!';
+    list.appendChild(li);
+  }
+
+  visibleTasks.forEach(({task,index}) => {
+    const li = document.createElement('li');
+    const status = reminderStatus(task);
+    li.className = 'task-item' + (task.completed ? ' completed' : '') +
+      (status === 'overdue' ? ' overdue-task' : status === 'soon' ? ' due-soon' : '');
+
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.className = 'check';
+    check.checked = task.completed;
+    check.setAttribute('aria-label','Mark ' + task.name + ' as completed');
+    check.addEventListener('change', () => {
+      tasks[index].completed = check.checked;
+      saveTasks(); displayTasks();
+    });
+
+    const content = document.createElement('div');
+    content.className = 'task-content';
+    const name = document.createElement('span');
+    name.className = 'task-name';
+    name.textContent = task.name;
+    const meta = document.createElement('div');
+    meta.className = 'task-meta';
+    const priority = document.createElement('span');
+    priority.className = 'tag ' + task.priority.toLowerCase();
+    priority.textContent = task.priority + ' Priority';
+    const due = document.createElement('span');
+    due.className = 'tag' + (isOverdue(task) ? ' overdue' : '');
+    due.textContent = (isOverdue(task) ? 'Overdue • ' : 'Due: ') + formatDate(task.dueDate) + (task.dueDate ? ' at ' + (task.dueTime || '09:00') : '');
+    meta.append(priority,due);
+    content.append(name,meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'task-actions';
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'edit-button'; edit.textContent = 'Edit';
+    edit.addEventListener('click', () => {
+      const updatedName = prompt('Edit task name:', task.name);
+      if (updatedName === null) return;
+      if (!updatedName.trim()) { alert('Task name cannot be empty.'); return; }
+      tasks[index].name = updatedName.trim();
+      const updatedDate = prompt('Due date (YYYY-MM-DD). Leave blank for no due date:', task.dueDate || '');
+      if (updatedDate !== null) {
+        if (!updatedDate || /^\d{4}-\d{2}-\d{2}$/.test(updatedDate)) tasks[index].dueDate = updatedDate;
+        else alert('Date was not changed because the format was not YYYY-MM-DD.');
+      }
+      const updatedTime = prompt('Due time (24-hour format HH:MM):', task.dueTime || '09:00');
+      if (updatedTime !== null) {
+        if (/^([01]\d|2[0-3]):[0-5]\d$/.test(updatedTime)) tasks[index].dueTime = updatedTime;
+        else alert('Time was not changed. Use HH:MM, for example 14:30.');
+      }
+      const updatedPriority = prompt('Priority: High, Medium, or Low', task.priority);
+      if (updatedPriority !== null) {
+        const normalized = updatedPriority.trim().toLowerCase();
+        if (['high','medium','low'].includes(normalized)) {
+          tasks[index].priority = normalized.charAt(0).toUpperCase() + normalized.slice(1);
+        } else alert('Priority was not changed. Choose High, Medium, or Low.');
+      }
+      saveTasks(); displayTasks();
+    });
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'delete-button'; del.textContent = 'Delete';
+    del.addEventListener('click', () => {
+      if (confirm('Delete this task?')) {
+        tasks.splice(index,1); saveTasks(); displayTasks();
+      }
+    });
+    actions.append(edit,del);
+    li.append(check,content,actions);
+    list.appendChild(li);
+  });
+
+  const total = tasks.length;
+  const completed = tasks.filter(task => task.completed).length;
+  const pending = total - completed;
+  const percent = total ? Math.round(completed / total * 100) : 0;
+  $('totalTasks').textContent = total;
+  $('completedTasks').textContent = completed;
+  $('pendingTasks').textContent = pending;
+  $('progressBar').style.width = percent + '%';
+  $('progressLabel').textContent = percent + '% completed';
+  $('taskCount').textContent = visibleTasks.length + ' shown • ' + total + ' total • ' + pending + ' remaining';
+  checkTaskReminders();
+  updateHomeSummary();
+  if ($('reviewPanel') && !$('reviewPanel').hidden) renderReview();
+}
+
+</script>
+</body>
+</html>
